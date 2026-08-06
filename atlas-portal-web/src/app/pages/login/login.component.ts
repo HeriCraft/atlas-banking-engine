@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
@@ -29,6 +30,7 @@ import { ApiService } from '../../services/api.service';
               name="username" 
               [(ngModel)]="username" 
               required
+              [attr.aria-invalid]="loginForm.submitted && !username ? 'true' : null"
               class="w-full px-4 py-3 bg-card border border-border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
               placeholder="admin"
             />
@@ -41,13 +43,14 @@ import { ApiService } from '../../services/api.service';
               name="password" 
               [(ngModel)]="password" 
               required
+              [attr.aria-invalid]="loginForm.submitted && !password ? 'true' : null"
               class="w-full px-4 py-3 bg-card border border-border rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
               placeholder="••••••••"
             />
           </div>
 
           @if (error()) {
-            <div class="p-3 bg-danger/10 text-danger border border-danger/20 rounded-lg text-sm">
+            <div aria-live="polite" class="p-3 bg-danger/10 text-danger border border-danger/20 rounded-lg text-sm">
               {{ error() }}
             </div>
           }
@@ -86,6 +89,7 @@ export class LoginComponent {
 
   private router = inject(Router);
   private api = inject(ApiService);
+  private authService = inject(AuthService);
 
   onLogin() {
     this.isLoading.set(true);
@@ -95,6 +99,7 @@ export class LoginComponent {
     this.api.login({ username: this.username, password: this.password }).subscribe({
       next: (res) => {
         this.isLoading.set(false);
+        this.authService.setSession(res.accessToken, res.refreshToken, res.user);
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {

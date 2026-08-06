@@ -35,6 +35,7 @@ import { ApiService, ExecuteTransferPayload } from '../../services/api.service';
                 name="debit_account_id"
                 [(ngModel)]="transfer.debit_account_id"
                 required
+                [attr.aria-invalid]="transferForm.submitted && !transfer.debit_account_id ? 'true' : null"
                 class="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                 placeholder="acc_sender_123"
               />
@@ -46,6 +47,7 @@ import { ApiService, ExecuteTransferPayload } from '../../services/api.service';
                 name="credit_account_id"
                 [(ngModel)]="transfer.credit_account_id"
                 required
+                [attr.aria-invalid]="transferForm.submitted && !transfer.credit_account_id ? 'true' : null"
                 class="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
                 placeholder="acc_receiver_456"
               />
@@ -57,16 +59,17 @@ import { ApiService, ExecuteTransferPayload } from '../../services/api.service';
               <label class="block text-sm font-medium">Amount</label>
               <div class="relative">
                 <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-foreground/50">$</span>
-                <input 
-                  type="number" 
-                  name="amount"
-                  [(ngModel)]="transfer.amount"
-                  required
-                  min="0.01"
-                  step="0.01"
-                  class="w-full pl-8 pr-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
-                  placeholder="100.00"
-                />
+                  <input 
+                    type="number" 
+                    name="amount"
+                    [(ngModel)]="transfer.amount"
+                    required
+                    min="0.01"
+                    step="0.01"
+                    [attr.aria-invalid]="transferForm.submitted && (!transfer.amount || +transfer.amount <= 0) ? 'true' : null"
+                    class="w-full pl-8 pr-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all"
+                    placeholder="100.00"
+                  />
               </div>
             </div>
             <div class="space-y-2">
@@ -95,18 +98,20 @@ import { ApiService, ExecuteTransferPayload } from '../../services/api.service';
             }
           </button>
 
-          @if (result()) {
-            <div class="p-4 bg-success/10 text-success border border-success/20 rounded-xl text-sm flex items-center">
-              <span class="mr-2">✅</span>
-              <span>Transfer completed successfully! Transaction ID: {{ result() }}</span>
-            </div>
-          }
-          @if (error()) {
-            <div class="p-4 bg-danger/10 text-danger border border-danger/20 rounded-xl text-sm flex items-center">
-              <span class="mr-2">⚠️</span>
-              <span>{{ error() }}</span>
-            </div>
-          }
+          <div aria-live="polite" class="mt-4">
+            @if (result()) {
+              <div class="p-4 bg-success/10 text-success border border-success/20 rounded-xl text-sm flex items-center">
+                <span class="mr-2">✅</span>
+                <span>Transfer completed successfully! Transaction ID: {{ result() }}</span>
+              </div>
+            }
+            @if (error()) {
+              <div class="p-4 bg-danger/10 text-danger border border-danger/20 rounded-xl text-sm flex items-center">
+                <span class="mr-2">⚠️</span>
+                <span>{{ error() }}</span>
+              </div>
+            }
+          </div>
         </form>
       </div>
     </div>
