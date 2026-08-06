@@ -34,3 +34,4 @@ For a deep dive into the system's design, security protocols (Zero-Trust), data 
 For specific feature designs, data flow diagrams, and technical contracts, refer to the following RFCs:
 
 - 📄 **[RFC 001: Account Provisioning & P2P Money Transfer (`docs/rfcs/001-account-provisioning-p2p.md`)](docs/rfcs/001-account-provisioning-p2p.md)**
+- 📄 **[RFC 002: Customer & User Management System with Fine-Grained RBAC (`docs/rfcs/002-customer-user-management-rbac.md`)](docs/rfcs/002-customer-user-management-rbac.md)**

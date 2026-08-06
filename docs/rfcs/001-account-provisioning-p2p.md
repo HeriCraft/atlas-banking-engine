@@ -1,7 +1,7 @@
 # RFC 001: Account Provisioning & P2P Money Transfer (Bank & Mobile Money Routing)
 
 **Status:** Proposed  
-**Author:** Chief System Architect  
+**Author:** HeriCraft  
 **Target Domain:** Commercial Banks, Financial Institutions, Mobile Money Operators (MMOs)
 
 ## 1. Objective
