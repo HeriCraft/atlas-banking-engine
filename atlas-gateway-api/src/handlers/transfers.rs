@@ -1,7 +1,6 @@
 use crate::{
     auth::ValidatedUser,
     grpc_client::{ledger::RecordTransactionRequest, GrpcClient},
-    idempotency::{check_idempotency, save_idempotency},
 };
 use axum::{
     extract::State,
@@ -35,12 +34,12 @@ pub async fn execute_transfer(
     _user: ValidatedUser,
     Json(payload): Json<TransferPayload>,
 ) -> Response {
-    let idempotency_key = match headers.get("Idempotency-Key") {
+    let idempotency_key = match headers.get("X-Idempotency-Key") {
         Some(key) => key.to_str().unwrap_or_default().to_string(),
         None => {
             return (
                 StatusCode::BAD_REQUEST,
-                Json(serde_json::json!({"error": "Missing Idempotency-Key header"})),
+                Json(serde_json::json!({"error": "Missing X-Idempotency-Key header"})),
             )
                 .into_response()
         }
@@ -49,28 +48,9 @@ pub async fn execute_transfer(
     if idempotency_key.is_empty() {
         return (
             StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({"error": "Invalid Idempotency-Key header"})),
+            Json(serde_json::json!({"error": "Invalid X-Idempotency-Key header"})),
         )
             .into_response();
-    }
-
-    // 1. Check idempotency
-    let cache_key = format!("transfer:idemp:{}", idempotency_key);
-    match check_idempotency::<TransferResponsePayload>(&state.redis_client, &cache_key).await {
-        Ok(Some(cached_response)) => {
-            tracing::info!("Returning cached response for idempotency key: {}", idempotency_key);
-            return (StatusCode::OK, Json(cached_response)).into_response();
-        }
-        Ok(None) => {}
-        Err(e) => {
-            tracing::error!("Redis error checking idempotency: {:?}", e);
-            // proceed or fail depending on strictness. Let's fail secure.
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(serde_json::json!({"error": "Internal server error checking cache"})),
-            )
-                .into_response();
-        }
     }
 
     // 2. Call Core Ledger
@@ -91,12 +71,6 @@ pub async fn execute_transfer(
                 transaction_id: inner.transaction_id,
                 status: inner.status,
             };
-            
-            // 3. Cache response
-            if let Err(e) = save_idempotency(&state.redis_client, &cache_key, &res).await {
-                tracing::error!("Failed to cache response in Redis: {:?}", e);
-            }
-
             (StatusCode::CREATED, Json(res)).into_response()
         }
         Err(e) => {

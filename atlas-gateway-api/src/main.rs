@@ -2,6 +2,8 @@ pub mod auth;
 pub mod grpc_client;
 pub mod handlers;
 pub mod idempotency;
+pub mod middleware;
+pub mod logging;
 
 use dotenvy::dotenv;
 use handlers::{create_router, AppState};
@@ -17,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| "atlas_gateway_api=info".into()),
         )
-        .with(tracing_subscriber::fmt::layer())
+        .with(tracing_subscriber::fmt::layer().with_writer(logging::SanitizedMakeWriter))
         .init();
 
     tracing::info!("Starting atlas-gateway-api...");

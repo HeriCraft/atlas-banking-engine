@@ -15,5 +15,13 @@ pub fn create_router(state: AppState) -> Router {
     Router::new()
         .route("/v1/accounts", post(accounts::create_account))
         .route("/v1/transfers", post(transfers::execute_transfer))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::idempotency::idempotency_middleware,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::rate_limit::rate_limit_middleware,
+        ))
         .with_state(state)
 }
