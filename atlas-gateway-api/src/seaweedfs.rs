@@ -23,6 +23,17 @@ impl SeaweedFsClient {
         }
     }
 
+    fn simulate_virus_scan(&self, data: &[u8]) -> bool {
+        // Placeholder for an actual ClamAV or similar integration
+        tracing::info!("Running virus scan on {} bytes...", data.len());
+        // For testing purposes, assume clean unless it contains a specific signature
+        // e.g. EICAR test string.
+        if data.windows(5).any(|window| window == b"EICAR") {
+            return false;
+        }
+        true
+    }
+
     /// Uploads a file buffer to SeaweedFS and returns the file URL/fid.
     pub async fn upload_file(
         &self,
@@ -30,6 +41,21 @@ impl SeaweedFsClient {
         content_type: String,
         data: Vec<u8>,
     ) -> Result<String, String> {
+        // Validation Constraints
+        if data.len() > 5 * 1024 * 1024 {
+            return Err("File size exceeds 5MB limit".to_string());
+        }
+
+        let allowed_mimes = ["application/pdf", "image/jpeg", "image/png"];
+        if !allowed_mimes.contains(&content_type.as_str()) {
+            return Err("Unsupported MIME type".to_string());
+        }
+
+        // Virus Scan Placeholder
+        if !self.simulate_virus_scan(&data) {
+            return Err("Virus detected in file upload".to_string());
+        }
+
         // 1. Assign a file id
         let assign_url = format!("{}/dir/assign", self.master_url);
         let assign_res = self

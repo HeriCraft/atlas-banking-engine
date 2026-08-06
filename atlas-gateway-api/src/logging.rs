@@ -4,7 +4,7 @@ use lazy_static::lazy_static;
 
 lazy_static! {
     // Basic regex to find sensitive fields and mask their values
-    static ref SENSITIVE_RE: Regex = Regex::new(r#"(?i)(password|pan|credit_card|secret)["'\s:=]+([^"',\s}\]]+)"#).unwrap();
+    static ref SENSITIVE_RE: Regex = Regex::new(r#"(?i)(password|pan|credit_card|secret|jwt|token|bearer|authorization|email|name)["'\s:=]+([^"',\s}\]]+)"#).unwrap();
 }
 
 pub struct SanitizedWriter<W: Write> {

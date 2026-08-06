@@ -53,6 +53,14 @@ pub async fn execute_transfer(
             .into_response();
     }
 
+    if payload.from_account_id == payload.to_account_id {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({"error": "Cannot transfer to the same account"})),
+        )
+            .into_response();
+    }
+
     // 2. Call Core Ledger
     let mut client = state.grpc_client.client.clone();
     let request = tonic::Request::new(RecordTransactionRequest {

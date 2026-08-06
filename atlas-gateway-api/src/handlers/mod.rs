@@ -4,7 +4,7 @@ pub mod auth;
 pub mod users;
 
 use crate::{grpc_client::GrpcClient, seaweedfs::SeaweedFsClient};
-use axum::{routing::{post, delete}, Router};
+use axum::{routing::{post, get, delete}, Router};
 use redis::Client as RedisClient;
 
 #[derive(Clone)]
@@ -24,7 +24,7 @@ pub fn create_router(state: AppState) -> Router {
         .route("/v1/customers/onboard", post(users::onboard_customer_handler))
         .route("/v1/accounts/:id/freeze", post(accounts::freeze_account_handler))
         .route("/v1/accounts/:id/unfreeze", post(accounts::unfreeze_account_handler))
-        .route("/v1/accounts/:id", delete(accounts::delete_account_handler))
+        .route("/v1/accounts/:id", get(accounts::get_account_ledger_handler).delete(accounts::delete_account_handler))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::idempotency::idempotency_middleware,

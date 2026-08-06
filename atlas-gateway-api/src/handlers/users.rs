@@ -27,10 +27,18 @@ pub async fn create_user_handler(
     Json(payload): Json<CreateUserPayload>,
 ) -> Response {
     // Basic RBAC
-    if user.0.role != "ADMIN" {
+    if user.0.role != "ADMIN" && user.0.role != "AGENT" {
         return (
             StatusCode::FORBIDDEN,
-            Json(serde_json::json!({"error": "Only ADMINs can create users"})),
+            Json(serde_json::json!({"error": "Insufficient permissions"})),
+        )
+            .into_response();
+    }
+
+    if user.0.role == "AGENT" && payload.role == "ADMIN" {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(serde_json::json!({"error": "AGENTs cannot create ADMIN users"})),
         )
             .into_response();
     }

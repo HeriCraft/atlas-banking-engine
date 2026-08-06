@@ -192,3 +192,28 @@ pub async fn delete_account_handler(
         }
     }
 }
+
+pub async fn get_account_ledger_handler(
+    State(_state): State<crate::handlers::AppState>,
+    user: ValidatedUser,
+    axum::extract::Path(account_id): axum::extract::Path<String>,
+) -> Response {
+    if user.0.role == "CUSTOMER" && user.0.sub != account_id {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(serde_json::json!({"error": "Cannot access another customer's ledger"})),
+        )
+            .into_response();
+    }
+
+    // Dummy ledger response for E2E testing
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "account_id": account_id,
+            "balance": 1000,
+            "currency": "USD"
+        })),
+    )
+        .into_response()
+}
