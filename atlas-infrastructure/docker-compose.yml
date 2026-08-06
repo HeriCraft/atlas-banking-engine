@@ -1,0 +1,149 @@
+version: '3.8'
+
+networks:
+  abe-core-net:
+    driver: bridge
+    internal: true # Zero-trust: isolated from the outside world.
+  abe-edge-net:
+    driver: bridge
+
+services:
+  # -----------------------------------------------------
+  # 1. CORE LEDGER (Rust)
+  # -----------------------------------------------------
+  atlas-core-ledger:
+    build:
+      context: ../atlas-core-ledger
+      dockerfile: Dockerfile
+    image: atlas-core-ledger:dev
+    networks:
+      - abe-core-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_started
+    environment:
+      - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - KAFKA_BROKERS=redpanda:9092
+    restart: unless-stopped
+    # No ports exposed! Accessible only inside abe-core-net.
+
+  # -----------------------------------------------------
+  # 2. GATEWAY API (Rust)
+  # -----------------------------------------------------
+  atlas-gateway-api:
+    build:
+      context: ../atlas-gateway-api
+      dockerfile: Dockerfile
+    image: atlas-gateway-api:dev
+    networks:
+      - abe-core-net
+      - abe-edge-net
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - atlas-core-ledger
+      - redis
+    environment:
+      - CORE_LEDGER_URL=http://atlas-core-ledger:8000
+      - REDIS_URL=redis://redis:6379
+    restart: unless-stopped
+
+  # -----------------------------------------------------
+  # 3. PORTAL WEB (Angular 19+)
+  # -----------------------------------------------------
+  atlas-portal-web:
+    build:
+      context: ../atlas-portal-web
+      dockerfile: Dockerfile
+    image: atlas-portal-web:dev
+    networks:
+      - abe-edge-net
+    ports:
+      - "${PORTAL_PORT:-4200}:80"
+    environment:
+      - GATEWAY_API_URL=http://atlas-gateway-api:8080
+    restart: unless-stopped
+
+  # -----------------------------------------------------
+  # INFRASTRUCTURE: DATABASES & BROKERS
+  # -----------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    networks:
+      - abe-core-net
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    # Isolated in abe-core-net. No external ports.
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - abe-core-net
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    # Isolated in abe-core-net.
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --memory 1G
+      - --reserve-memory 0M
+      - --overprovisioned
+      - --node-id 0
+      - --check=false
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr internal://redpanda:8082,external://localhost:18082
+    networks:
+      - abe-core-net
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    restart: unless-stopped
+
+  # -----------------------------------------------------
+  # MONITORING UIs (Exposed via Edge Net for Devs)
+  # -----------------------------------------------------
+  redis-insight:
+    image: redislabs/redisinsight:latest
+    networks:
+      - abe-core-net
+      - abe-edge-net
+    ports:
+      - "${REDIS_INSIGHT_PORT:-8001}:8001"
+    restart: unless-stopped
+
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:latest
+    networks:
+      - abe-core-net
+      - abe-edge-net
+    ports:
+      - "${REDPANDA_CONSOLE_PORT:-8081}:8080"
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    depends_on:
+      - redpanda
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+  redpanda-data:

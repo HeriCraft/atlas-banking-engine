@@ -1,0 +1,47 @@
+version: '3.8'
+
+networks:
+  abe-test-net:
+    driver: bridge
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    networks:
+      - abe-test-net
+    environment:
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: test_db
+    ports:
+      - "5432:5432" # Exposed so local 'cargo test' can connect
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test_user -d test_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis-test:
+    image: redis:7-alpine
+    networks:
+      - abe-test-net
+    ports:
+      - "6379:6379"
+
+  redpanda-test:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --memory 1G
+      - --reserve-memory 0M
+      - --overprovisioned
+      - --node-id 0
+      - --check=false
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda-test:9092,external://localhost:19092
+    networks:
+      - abe-test-net
+    ports:
+      - "19092:19092"
