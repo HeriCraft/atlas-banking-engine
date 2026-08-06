@@ -11,6 +11,19 @@ service Ledger {
 
   // Record a transaction (double-entry)
   rpc RecordTransaction(RecordTransactionRequest) returns (RecordTransactionResponse);
+
+  // Authentication
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+
+  // User & Customer Management
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  rpc OnboardCustomer(OnboardCustomerRequest) returns (OnboardCustomerResponse);
+
+  // Account Status Overrides
+  rpc FreezeAccount(AccountOverrideRequest) returns (AccountOverrideResponse);
+  rpc UnfreezeAccount(AccountOverrideRequest) returns (AccountOverrideResponse);
+  rpc DeleteAccount(AccountOverrideRequest) returns (AccountOverrideResponse);
 }
 
 message CreateAccountRequest {
@@ -44,5 +57,57 @@ message RecordTransactionRequest {
 
 message RecordTransactionResponse {
   string transaction_id = 1; // UUID
+  string status = 2;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password_hash = 2;
+}
+
+message LoginResponse {
+  string user_id = 1;
+  string role = 2;
+}
+
+message ResetPasswordRequest {
+  string user_id = 1;
+  string new_password_hash = 2;
+  string reason = 3;
+  string document_url = 4;
+}
+
+message ResetPasswordResponse {
+  bool success = 1;
+}
+
+message CreateUserRequest {
+  string username = 1;
+  string password_hash = 2;
+  string role = 3;
+}
+
+message CreateUserResponse {
+  string user_id = 1;
+}
+
+message OnboardCustomerRequest {
+  string email = 1;
+  string full_name = 2;
+}
+
+message OnboardCustomerResponse {
+  string customer_id = 1;
+  string status = 2;
+}
+
+message AccountOverrideRequest {
+  string account_id = 1;
+  string reason = 2;
+  string document_url = 3;
+}
+
+message AccountOverrideResponse {
+  bool success = 1;
   string status = 2;
 }

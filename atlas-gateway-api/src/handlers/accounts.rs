@@ -54,3 +54,141 @@ pub async fn create_account(
         }
     }
 }
+
+// Helper to extract multipart for overrides
+async fn handle_override_multipart(
+    mut multipart: axum::extract::Multipart,
+    storage: &crate::seaweedfs::SeaweedFsClient,
+) -> Result<(String, String), Response> {
+    let mut reason = String::new();
+    let mut document_url = String::new();
+
+    while let Ok(Some(field)) = multipart.next_field().await {
+        let name = field.name().unwrap_or("").to_string();
+        
+        if name == "reason" {
+            reason = field.text().await.unwrap_or_default();
+        } else if name == "document" {
+            let filename = field.file_name().unwrap_or("doc.pdf").to_string();
+            let content_type = field.content_type().unwrap_or("application/pdf").to_string();
+            let data = field.bytes().await.unwrap_or_default().to_vec();
+
+            if !data.is_empty() {
+                match storage.upload_file(filename, content_type, data).await {
+                    Ok(url) => document_url = url,
+                    Err(e) => {
+                        tracing::error!("Failed to upload document: {}", e);
+                        return Err((
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            Json(serde_json::json!({"error": "File upload failed"})),
+                        )
+                            .into_response());
+                    }
+                }
+            }
+        }
+    }
+
+    if reason.is_empty() || document_url.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "Missing required fields (reason, document)"})),
+        )
+            .into_response());
+    }
+
+    Ok((reason, document_url))
+}
+
+pub async fn freeze_account_handler(
+    State(state): State<crate::handlers::AppState>,
+    user: ValidatedUser,
+    axum::extract::Path(account_id): axum::extract::Path<String>,
+    multipart: axum::extract::Multipart,
+) -> Response {
+    if user.0.role != "ADMIN" {
+        return (StatusCode::FORBIDDEN, Json(serde_json::json!({"error": "Unauthorized"}))).into_response();
+    }
+
+    let (reason, document_url) = match handle_override_multipart(multipart, &state.storage_client).await {
+        Ok(data) => data,
+        Err(err_response) => return err_response,
+    };
+
+    let mut client = state.grpc_client.client.clone();
+    let req = tonic::Request::new(crate::grpc_client::ledger::AccountOverrideRequest {
+        account_id,
+        reason,
+        document_url,
+    });
+
+    match client.freeze_account(req).await {
+        Ok(res) => (StatusCode::OK, Json(serde_json::json!({"status": res.into_inner().status}))).into_response(),
+        Err(e) => {
+            tracing::error!("Freeze account failed: {:?}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"error": "Failed to freeze account"}))).into_response()
+        }
+    }
+}
+
+pub async fn unfreeze_account_handler(
+    State(state): State<crate::handlers::AppState>,
+    user: ValidatedUser,
+    axum::extract::Path(account_id): axum::extract::Path<String>,
+    multipart: axum::extract::Multipart,
+) -> Response {
+    if user.0.role != "ADMIN" {
+        return (StatusCode::FORBIDDEN, Json(serde_json::json!({"error": "Unauthorized"}))).into_response();
+    }
+
+    let (reason, document_url) = match handle_override_multipart(multipart, &state.storage_client).await {
+        Ok(data) => data,
+        Err(err_response) => return err_response,
+    };
+
+    let mut client = state.grpc_client.client.clone();
+    let req = tonic::Request::new(crate::grpc_client::ledger::AccountOverrideRequest {
+        account_id,
+        reason,
+        document_url,
+    });
+
+    match client.unfreeze_account(req).await {
+        Ok(res) => (StatusCode::OK, Json(serde_json::json!({"status": res.into_inner().status}))).into_response(),
+        Err(e) => {
+            tracing::error!("Unfreeze account failed: {:?}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"error": "Failed to unfreeze account"}))).into_response()
+        }
+    }
+}
+
+pub async fn delete_account_handler(
+    State(state): State<crate::handlers::AppState>,
+    user: ValidatedUser,
+    axum::extract::Path(account_id): axum::extract::Path<String>,
+    multipart: axum::extract::Multipart,
+) -> Response {
+    if user.0.role != "ADMIN" {
+        return (StatusCode::FORBIDDEN, Json(serde_json::json!({"error": "Unauthorized"}))).into_response();
+    }
+
+    let (reason, document_url) = match handle_override_multipart(multipart, &state.storage_client).await {
+        Ok(data) => data,
+        Err(err_response) => return err_response,
+    };
+
+    let mut client = state.grpc_client.client.clone();
+    let req = tonic::Request::new(crate::grpc_client::ledger::AccountOverrideRequest {
+        account_id,
+        reason,
+        document_url,
+    });
+
+    match client.delete_account(req).await {
+        Ok(res) => (StatusCode::OK, Json(serde_json::json!({"status": res.into_inner().status}))).into_response(),
+        Err(e) => {
+            tracing::error!("Delete account failed: {:?}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"error": "Failed to delete account"}))).into_response()
+        }
+    }
+}

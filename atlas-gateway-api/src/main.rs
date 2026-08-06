@@ -4,6 +4,7 @@ pub mod handlers;
 pub mod idempotency;
 pub mod middleware;
 pub mod logging;
+pub mod seaweedfs;
 
 use dotenvy::dotenv;
 use handlers::{create_router, AppState};
@@ -31,9 +32,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // In production we would use lazy connection / retries. Tonic connect is lazy anyway but `connect()` awaits initial resolution
     let grpc_client = grpc_client::GrpcClient::new(ledger_grpc_url).await?;
 
+    let seaweed_url = std::env::var("SEAWEEDFS_MASTER_URL").unwrap_or_else(|_| "http://127.0.0.1:9333".to_string());
+    let storage_client = seaweedfs::SeaweedFsClient::new(seaweed_url);
+
     let state = AppState {
         grpc_client,
         redis_client,
+        storage_client,
     };
 
     let app = create_router(state);
