@@ -12,6 +12,11 @@ use application::services::LedgerAppService;
 use domain::ports::{AuditPublisher, LedgerRepository};
 use grpc::server::GrpcLedgerServer;
 use grpc::proto::ledger_server::LedgerServer;
+use grpc::auth_server::proto::auth_service_server::AuthServiceServer;
+use grpc::auth_server::proto::user_management_service_server::UserManagementServiceServer;
+use grpc::auth_server::proto::account_action_service_server::AccountActionServiceServer;
+use grpc::auth_server::{GrpcAuthServer, GrpcUserManagementServer};
+use grpc::account_action_server::GrpcAccountActionServer;
 use infrastructure::db;
 use infrastructure::kafka::KafkaAuditPublisher;
 use infrastructure::db::PgLedgerRepository;
@@ -37,6 +42,9 @@ async fn main() -> anyhow::Result<()> {
 
     let app_service = LedgerAppService::new(repository, audit_publisher);
     let grpc_server = GrpcLedgerServer::new(app_service);
+    let auth_server = GrpcAuthServer::new(pool.clone());
+    let user_mgmt_server = GrpcUserManagementServer::new(pool.clone());
+    let account_action_server = GrpcAccountActionServer::new(pool.clone());
 
     println!("gRPC server listening on {}", addr);
 
@@ -57,6 +65,9 @@ async fn main() -> anyhow::Result<()> {
     Server::builder()
         .tls_config(tls)?
         .add_service(LedgerServer::new(grpc_server))
+        .add_service(AuthServiceServer::new(auth_server))
+        .add_service(UserManagementServiceServer::new(user_mgmt_server))
+        .add_service(AccountActionServiceServer::new(account_action_server))
         .serve(addr)
         .await
         .context("gRPC server error")?;

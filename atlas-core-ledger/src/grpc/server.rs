@@ -37,6 +37,8 @@ impl From<LedgerError> for Status {
             LedgerError::InsufficientFunds(_) => Status::failed_precondition(err.to_string()),
             LedgerError::CurrencyMismatch => Status::failed_precondition(err.to_string()),
             LedgerError::InvalidAmount(_) => Status::invalid_argument(err.to_string()),
+            LedgerError::AccountNotActive(_) => Status::failed_precondition(err.to_string()),
+            LedgerError::SelfTransferNotAllowed => Status::invalid_argument(err.to_string()),
             LedgerError::TransactionAlreadyExists => Status::already_exists(err.to_string()),
             LedgerError::InvalidUuid(_) => Status::invalid_argument(err.to_string()),
             _ => Status::internal("Internal server error"),

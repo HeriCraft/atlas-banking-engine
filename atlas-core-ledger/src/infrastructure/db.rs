@@ -42,7 +42,7 @@ impl PgLedgerRepository {
 impl LedgerRepository for PgLedgerRepository {
     async fn create_account(&self, id: Uuid, tenant_id: String, currency: String, balance: Decimal) -> Result<(), LedgerError> {
         sqlx::query!(
-            "INSERT INTO accounts (id, tenant_id, currency, balance) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO accounts (id, tenant_id, currency, balance, status) VALUES ($1, $2, $3, $4, 'PENDING')",
             id, tenant_id, currency, balance
         )
         .execute(&self.pool)
@@ -86,7 +86,12 @@ impl LedgerRepository for PgLedgerRepository {
     ) -> Result<(), LedgerError> {
         let mut tx = self.pool.begin().await.map_err(LedgerError::DatabaseError)?;
 
-        // 1. Pessimistic Locking: SELECT ... FOR UPDATE
+        // 1. Check self-transfer
+        if source_account_id == destination_account_id {
+            return Err(LedgerError::SelfTransferNotAllowed);
+        }
+
+        // 2. Pessimistic Locking: SELECT ... FOR UPDATE
         // Lock both accounts. Order by ID to prevent deadlocks.
         let (first_id, second_id) = if source_account_id < destination_account_id {
             (source_account_id, destination_account_id)
@@ -95,14 +100,22 @@ impl LedgerRepository for PgLedgerRepository {
         };
 
         let first_account = sqlx::query!(
-            "SELECT id, balance, currency FROM accounts WHERE id = $1 FOR UPDATE",
+            "SELECT id, balance, currency, status FROM accounts WHERE id = $1 FOR UPDATE",
             first_id
         ).fetch_one(&mut *tx).await.map_err(|_| LedgerError::AccountNotFound(first_id))?;
 
         let second_account = sqlx::query!(
-            "SELECT id, balance, currency FROM accounts WHERE id = $1 FOR UPDATE",
+            "SELECT id, balance, currency, status FROM accounts WHERE id = $1 FOR UPDATE",
             second_id
         ).fetch_one(&mut *tx).await.map_err(|_| LedgerError::AccountNotFound(second_id))?;
+
+        if first_account.status != "ACTIVE" {
+            return Err(LedgerError::AccountNotActive(first_id));
+        }
+
+        if second_account.status != "ACTIVE" {
+            return Err(LedgerError::AccountNotActive(second_id));
+        }
 
         if first_account.currency != currency || second_account.currency != currency {
             return Err(LedgerError::CurrencyMismatch);

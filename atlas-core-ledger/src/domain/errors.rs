@@ -15,6 +15,12 @@ pub enum LedgerError {
     #[error("Invalid amount: {0}")]
     InvalidAmount(String),
 
+    #[error("Account not active (e.g. pending, suspended, frozen): {0}")]
+    AccountNotActive(Uuid),
+
+    #[error("Cannot transfer to the same account")]
+    SelfTransferNotAllowed,
+
     #[error("Transaction with this idempotency key already exists")]
     TransactionAlreadyExists,
 
