@@ -40,6 +40,39 @@ Define the technical specification for Customer and internal User management wit
 - **Visibility**: Can ONLY view their own account balances and transaction history.
 - **Transactions**: Can execute P2P transfer transactions to another valid account. (Validation rule: Transfers to the exact same source account are strictly prohibited).
 
+### 3.5 Business Flow: High-Risk Action (e.g., Account Freeze)
+
+```mermaid
+flowchart TD
+    A(("Bank Agent")) -->|Initiates Account Freeze| B{"Uploads Justification?"}
+    B -- No --> C["Action Blocked (Validation Error)"]
+    B -- Yes --> D["System Validates Document"]
+    D --> E["Store Document & Append Audit Log"]
+    E --> F["Update Account Status to FROZEN"]
+    F --> G(("Notify Customer (Account Frozen)"))
+```
+
+### 3.6 Technical Data Flow: Execute Override
+
+```mermaid
+sequenceDiagram
+    participant Agent
+    participant Gateway as atlas-gateway-api
+    participant Core as atlas-core-ledger
+    participant DB as PostgreSQL
+    
+    Agent->>Gateway: POST /v1/accounts/123/freeze (Justification PDF)
+    Gateway->>Gateway: Validate JWT & RBAC
+    Gateway->>Core: gRPC ExecuteOverride
+    Core->>DB: BEGIN Transaction
+    Core->>DB: INSERT INTO justification_documents
+    Core->>DB: UPDATE accounts SET status='FROZEN'
+    Core->>DB: INSERT INTO audit_logs
+    Core->>DB: COMMIT Transaction
+    Core-->>Gateway: ActionResponse
+    Gateway-->>Agent: 200 OK (Audit ID)
+```
+
 ## 4. Technical Specifications
 
 ### 4.1 JWT Claims Specification

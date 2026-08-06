@@ -13,9 +13,22 @@ Define the technical specification for provisioning new financial accounts and e
 - **Security & Idempotency**: All requests must be idempotent.
 - **Auditability**: Every transaction must be logged to the immutable event stream (Redpanda).
 
-## 3. Data Flow Diagrams
+## 3. Flow Diagrams
 
-### 3.1 Account Provisioning Use Case
+### 3.1 Business Flow: P2P Transfer
+
+```mermaid
+flowchart TD
+    A(("Customer (Sender)")) -->|Initiates P2P Transfer| B{"Sufficient Balance?"}
+    B -- No --> C["Reject Transfer"]
+    C --> D(("Notify Sender (Failed)"))
+    B -- Yes --> E["Deduct Funds"]
+    E --> F["Credit Receiver"]
+    F --> G(("Notify Sender (Success)"))
+    F --> H(("Notify Receiver (Success)"))
+```
+
+### 3.2 Technical Data Flow: Account Provisioning Use Case
 
 ```mermaid
 sequenceDiagram
@@ -32,7 +45,7 @@ sequenceDiagram
     Gateway-->>Admin: 201 Created (Account ID)
 ```
 
-### 3.2 P2P Money Transfer Use Case
+### 3.3 Technical Data Flow: P2P Money Transfer Use Case
 
 ```mermaid
 sequenceDiagram
