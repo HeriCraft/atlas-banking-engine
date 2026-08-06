@@ -34,6 +34,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(clonedReq).pipe(
     catchError((error: HttpErrorResponse) => {
+      // Handle 403 Forbidden
+      if (error.status === 403) {
+        // Redirect to dashboard (DashboardRedirectComponent handles role-based routing)
+        router.navigate(['/']);
+        return throwError(() => error);
+      }
+
       // Basic 401 handler - in a real app, you'd manage a refresh token queue
       // to avoid multiple simultaneous refresh requests
       if (error.status === 401 && !req.url.includes('/auth/login')) {

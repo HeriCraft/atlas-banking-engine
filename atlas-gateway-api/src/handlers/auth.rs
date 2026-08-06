@@ -14,13 +14,23 @@ use axum::{
     Json,
 };
 use serde::Deserialize;
+use utoipa::ToSchema;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct LoginPayload {
     pub username: String,
     pub password_hash: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/auth/login",
+    request_body = LoginPayload,
+    responses(
+        (status = 200, description = "Login successful"),
+        (status = 401, description = "Invalid credentials")
+    )
+)]
 pub async fn login_handler(
     State(state): State<AppState>,
     Json(payload): Json<LoginPayload>,
@@ -59,6 +69,20 @@ pub async fn login_handler(
     }
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/auth/password-reset",
+    request_body(content_type = "multipart/form-data"),
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 200, description = "Password reset successful"),
+        (status = 400, description = "Missing required fields"),
+        (status = 403, description = "Insufficient permissions"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn password_reset_handler(
     State(state): State<AppState>,
     user: ValidatedUser,

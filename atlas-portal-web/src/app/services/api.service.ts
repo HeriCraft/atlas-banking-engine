@@ -35,6 +35,13 @@ export interface Transaction {
   type: 'DEBIT' | 'CREDIT';
 }
 
+export interface CustomerOnboardingPayload {
+  name: string;
+  email: string;
+  phone: string;
+  kyc_status: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -62,5 +69,25 @@ export class ApiService {
 
   getAuditTrail(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/audit`);
+  }
+
+  onboardCustomer(payload: CustomerOnboardingPayload): Observable<any> {
+    return this.http.post(`${this.baseUrl}/customers/onboard`, payload);
+  }
+
+  submitAccountAction(actionType: 'freeze' | 'unfreeze' | 'password-reset', accountId: string, formData: FormData): Observable<any> {
+    if (actionType === 'password-reset') {
+      return this.http.post(`${this.baseUrl}/auth/password-reset`, formData);
+    } else {
+      return this.http.post(`${this.baseUrl}/accounts/${accountId}/${actionType}`, formData);
+    }
+  }
+
+  getCustomerLedger(accountId: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/accounts/${accountId}`);
+  }
+
+  createAgent(payload: { username: string, email: string }): Observable<any> {
+    return this.http.post(`${this.baseUrl}/agents`, payload);
   }
 }

@@ -10,8 +10,9 @@ use axum::{
 };
 use redis::Client as RedisClient;
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct TransferPayload {
     pub from_account_id: String,
     pub to_account_id: String,
@@ -20,7 +21,7 @@ pub struct TransferPayload {
     pub memo: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, ToSchema)]
 pub struct TransferResponsePayload {
     pub transaction_id: String,
     pub status: String,
@@ -28,6 +29,24 @@ pub struct TransferResponsePayload {
 
 pub use crate::handlers::AppState;
 
+#[utoipa::path(
+    post,
+    path = "/v1/transfers",
+    request_body = TransferPayload,
+    security(
+        ("bearerAuth" = [])
+    ),
+    params(
+        ("X-Idempotency-Key" = String, Header, description = "Idempotency Key")
+    ),
+    responses(
+        (status = 201, description = "Transfer successful", body = TransferResponsePayload),
+        (status = 400, description = "Bad Request"),
+        (status = 422, description = "Unprocessable Entity"),
+        (status = 429, description = "Too Many Requests"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn execute_transfer(
     State(state): State<AppState>,
     headers: HeaderMap,

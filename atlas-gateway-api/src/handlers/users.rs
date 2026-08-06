@@ -13,14 +13,28 @@ use axum::{
     Json,
 };
 use serde::Deserialize;
+use utoipa::ToSchema;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct CreateUserPayload {
     pub username: String,
     pub password_hash: String,
     pub role: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/users",
+    request_body = CreateUserPayload,
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 201, description = "User created successfully"),
+        (status = 403, description = "Insufficient permissions"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn create_user_handler(
     State(state): State<AppState>,
     user: ValidatedUser,
@@ -70,12 +84,25 @@ pub async fn create_user_handler(
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct OnboardCustomerPayload {
     pub email: String,
     pub full_name: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/customers/onboard",
+    request_body = OnboardCustomerPayload,
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 201, description = "Customer onboarded successfully"),
+        (status = 403, description = "Insufficient permissions"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn onboard_customer_handler(
     State(state): State<AppState>,
     user: ValidatedUser,

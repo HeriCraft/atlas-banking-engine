@@ -9,20 +9,33 @@ use axum::{
     Json,
 };
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct CreateAccountPayload {
     pub owner_id: String,
     pub currency: String,
     pub account_type: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct CreateAccountResponsePayload {
     pub account_id: String,
     pub status: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/accounts",
+    request_body = CreateAccountPayload,
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 201, description = "Account created successfully", body = CreateAccountResponsePayload),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn create_account(
     State(state): State<crate::handlers::AppState>,
     _user: ValidatedUser,
@@ -100,6 +113,22 @@ async fn handle_override_multipart(
     Ok((reason, document_url))
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/accounts/{id}/freeze",
+    request_body(content_type = "multipart/form-data"),
+    params(
+        ("id" = String, Path, description = "Account ID")
+    ),
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 200, description = "Account frozen successfully"),
+        (status = 403, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn freeze_account_handler(
     State(state): State<crate::handlers::AppState>,
     user: ValidatedUser,
@@ -131,6 +160,22 @@ pub async fn freeze_account_handler(
     }
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/accounts/{id}/unfreeze",
+    request_body(content_type = "multipart/form-data"),
+    params(
+        ("id" = String, Path, description = "Account ID")
+    ),
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 200, description = "Account unfrozen successfully"),
+        (status = 403, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn unfreeze_account_handler(
     State(state): State<crate::handlers::AppState>,
     user: ValidatedUser,
@@ -162,6 +207,22 @@ pub async fn unfreeze_account_handler(
     }
 }
 
+#[utoipa::path(
+    delete,
+    path = "/v1/accounts/{id}",
+    request_body(content_type = "multipart/form-data"),
+    params(
+        ("id" = String, Path, description = "Account ID")
+    ),
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 200, description = "Account deleted successfully"),
+        (status = 403, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 pub async fn delete_account_handler(
     State(state): State<crate::handlers::AppState>,
     user: ValidatedUser,
@@ -193,6 +254,20 @@ pub async fn delete_account_handler(
     }
 }
 
+#[utoipa::path(
+    get,
+    path = "/v1/accounts/{id}",
+    params(
+        ("id" = String, Path, description = "Account ID")
+    ),
+    security(
+        ("bearerAuth" = [])
+    ),
+    responses(
+        (status = 200, description = "Ledger fetched successfully"),
+        (status = 403, description = "Unauthorized")
+    )
+)]
 pub async fn get_account_ledger_handler(
     State(_state): State<crate::handlers::AppState>,
     user: ValidatedUser,

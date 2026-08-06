@@ -25,6 +25,11 @@ export class AuthService {
     return u ? u.roles.includes('ROLE_ADMIN') : false;
   });
 
+  hasRole(role: string): boolean {
+    const u = this._user();
+    return u ? u.roles.includes(role) || u.roles.includes(`ROLE_${role}`) : false;
+  }
+
   constructor() {
     this.loadTokens();
   }

@@ -8,7 +8,7 @@ The Atlas Banking Engine (ABE) is a secure, high-performance, and scalable banki
 The ABE ecosystem is functionally partitioned into three primary repositories:
 
 1. **`atlas-core-ledger`**: The Immutable Ledger Engine. Responsible for double-entry accounting, transaction immutability, balance calculations, and core financial state. Built in **Rust** using **PostgreSQL** (relational state) and **Redpanda** (Kafka-compatible event streaming for immutable audit logs).
-2. **`atlas-gateway-api`**: The API Gateway & Webservice layer. Acts as the ingress point for all external clients, handling authentication, rate limiting, and request validation before routing them internally. Built in **Rust** using **Redis** (caching, rate-limiting) and exposes both **REST** and **gRPC** endpoints.
+2. **`atlas-gateway-api`**: The API Gateway & Webservice layer. Acts as the ingress point for all external clients, handling authentication, fine-grained Role-Based Access Control (RBAC), rate limiting, and request validation (including cryptographic Justification payloads) before routing them internally. Built in **Rust** using **Redis** (caching, rate-limiting) and exposes both **REST** and **gRPC** endpoints.
 3. **`atlas-portal-web`**: The Administrative Dashboard and Client Portal. A monolithic frontend built with **Angular 21**, providing interfaces for bank operators, system administrators, and client support teams.
 
 ### 2.1 Component Interaction & Data Flow
@@ -59,7 +59,8 @@ flowchart TD
 ABE implements a strict Zero-Trust Model across all communication boundaries:
 - **mTLS Everywhere**: All internal service-to-service communication (e.g., `atlas-gateway-api` to `atlas-core-ledger`) is secured using mutual TLS.
 - **PCI-DSS Compliance**: No sensitive cardholder data (PAN, CVV) is logged. Vaulting and tokenization are employed for any required payment instruments.
-- **Authentication & Authorization**: Handled at the API Gateway using short-lived JWTs and robust Role-Based Access Control (RBAC).
+- **Authentication & Authorization (Granular RBAC)**: Handled at the API Gateway using short-lived JWTs with strict entity separation (Internal Users vs. External Customers). Roles (e.g., `SUPERADMIN`, `ADMIN`, `AGENT`) dictate strict hierarchies and access rights.
+- **Justification Integrity**: Any high-risk action (e.g., account freezes, soft-deletes) requires a cryptographic document upload and mandatory textual reason, tied atomically to the core database action and immutable audit log.
 
 ### 3.1 Authentication Information Flow
 
@@ -92,6 +93,7 @@ sequenceDiagram
 | **Data Tampering (Internal)** | All transactions are published to Redpanda as an immutable event stream. PostgreSQL ledgers use cryptographic hashing/chaining (optional) to detect tampering. |
 | **DDoS Attacks** | Redis-backed rate limiting at the `atlas-gateway-api` level per IP, API Key, and Tenant. |
 | **SQL Injection** | Exclusive use of parameterized queries and ORM/Query Builders in Rust. Strict input validation at the gateway boundary. |
+| **Unauthorized High-Risk Actions** | Mandatory cryptographic justification document uploads and atomic audit logging for all account overrides (Freeze/Soft-Delete). Strict RBAC hierarchy separating Internal Users from External Customers. |
 
 ## 5. ISO 20022 Readiness
 All internal messages and data structures are designed to be trivially mapped to ISO 20022 standard formats (e.g., `pacs.008` for Customer Credit Transfers), ensuring seamless integration with global payment networks.

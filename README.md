@@ -4,7 +4,7 @@
 
 The **Atlas Banking Engine (ABE)** is a highly secure, scalable, and resilient core banking ecosystem designed for Commercial Banks, Financial Institutions, and Mobile Money Operators (MMOs). 
 
-The primary goal of ABE is to provide a unified platform that guarantees strict auditability, immutable financial state, and robust transaction processing. By leveraging a Zero-Trust Model, mTLS, and event-driven architecture, ABE is fully equipped to handle high-throughput scenarios, PCI-DSS compliance requirements, and ISO 20022 messaging standards.
+The primary goal of ABE is to provide a unified platform that guarantees strict auditability, immutable financial state, and robust transaction processing. By leveraging a Zero-Trust Model, mTLS, granular RBAC (with Mandatory Justification workflows for high-risk actions), and an event-driven architecture, ABE is fully equipped to handle high-throughput scenarios, PCI-DSS compliance requirements, and ISO 20022 messaging standards.
 
 ## Architecture Overview
 

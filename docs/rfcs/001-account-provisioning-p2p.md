@@ -10,7 +10,7 @@ Define the technical specification for provisioning new financial accounts and e
 ## 2. Requirements
 - **Account Provisioning**: Ability to create distinct ledgers for users (e.g., Checking, Savings, Mobile Wallet).
 - **P2P Transfer**: Atomic transfers between two accounts (Intra-bank) and routing logic for out-of-network transfers (Inter-bank / MMO).
-- **Security & Idempotency**: All requests must be idempotent.
+- **Security & Idempotency**: All requests must be idempotent. Access Control strictly adheres to the granular RBAC model defined in RFC 002 (e.g., only `AGENT`s can provision accounts, only `CUSTOMER`s can execute transfers from their own accounts).
 - **Auditability**: Every transaction must be logged to the immutable event stream (Redpanda).
 
 ## 3. Flow Diagrams

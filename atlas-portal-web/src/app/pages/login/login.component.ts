@@ -100,7 +100,7 @@ export class LoginComponent {
       next: (res) => {
         this.isLoading.set(false);
         this.authService.setSession(res.accessToken, res.refreshToken, res.user);
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/']);
       },
       error: (err) => {
         this.isLoading.set(false);

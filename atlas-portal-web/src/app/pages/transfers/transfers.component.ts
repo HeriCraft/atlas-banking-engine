@@ -136,6 +136,12 @@ export class TransfersComponent {
     this.result.set('');
     this.error.set('');
 
+    if (this.transfer.debit_account_id === this.transfer.credit_account_id) {
+      this.error.set('Cannot transfer to the same account.');
+      this.isExecuting.set(false);
+      return;
+    }
+
     this.api.executeTransfer(this.transfer).subscribe({
       next: (res) => {
         this.isExecuting.set(false);
