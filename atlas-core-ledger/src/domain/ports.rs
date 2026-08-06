@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use super::errors::LedgerError;
-use super::models::{Account, Transaction, LedgerEntry};
+use super::models::{Account, AccountStatus, Justification, Transaction, LedgerEntry, User, Customer};
 
 // We abstract the transaction so the application service can use it without being tied to sqlx in its signature,
 // but for simplicity and pragmatism in Rust, we often just pass `&mut sqlx::Transaction` to repositories.
@@ -23,6 +23,12 @@ pub trait LedgerRepository: Send + Sync {
     
     async fn get_account(&self, id: Uuid) -> Result<Account, LedgerError>;
     
+    async fn update_account_status(&self, id: Uuid, status: AccountStatus, justification: Justification, actor_id: Uuid) -> Result<(), LedgerError>;
+    
+    async fn create_user(&self, user: User) -> Result<(), LedgerError>;
+    
+    async fn create_customer(&self, customer: Customer) -> Result<(), LedgerError>;
+
     // Executes a ledger transaction atomically
     async fn execute_transfer(
         &self,

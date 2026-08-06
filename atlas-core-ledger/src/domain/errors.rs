@@ -35,11 +35,14 @@ pub enum LedgerError {
 
     #[error("Internal error: {0}")]
     InternalError(String),
+
+    #[error("Unauthorized: {0}")]
+    Unauthorized(String),
 }
 
 // Convert from parse errors if needed
 impl From<uuid::Error> for LedgerError {
-    fn From(err: uuid::Error) -> Self {
+    fn from(err: uuid::Error) -> Self {
         LedgerError::InvalidUuid(err.to_string())
     }
 }

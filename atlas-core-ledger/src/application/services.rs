@@ -5,8 +5,13 @@ use chrono::Utc;
 use std::sync::Arc;
 
 use crate::domain::errors::LedgerError;
-use crate::domain::models::Account;
+use crate::domain::models::{Account, AccountStatus, Justification, Role};
 use crate::domain::ports::{LedgerRepository, AuditPublisher, TransactionEvent};
+
+pub struct CallerContext {
+    pub user_id: Uuid,
+    pub role: Role,
+}
 
 pub struct LedgerAppService<R, P> {
     repository: Arc<R>,
@@ -36,6 +41,56 @@ where
         self.repository.get_account(account_id).await
     }
 
+    pub async fn create_user(&self, email: String, raw_password: &str, role: Role) -> Result<Uuid, LedgerError> {
+        let id = Uuid::new_v4();
+        let password_hash = crate::domain::auth::hash_password(raw_password)?;
+        
+        let user = crate::domain::models::User {
+            id,
+            email,
+            password_hash,
+            role,
+            status: "ACTIVE".to_string(),
+            created_at: chrono::Utc::now(),
+            updated_at: chrono::Utc::now(),
+        };
+
+        self.repository.create_user(user).await?;
+        Ok(id)
+    }
+
+    pub async fn create_customer(&self, caller: &CallerContext, email: String, raw_password: &str) -> Result<Uuid, LedgerError> {
+        if !caller.role.can_onboard_customers() {
+            return Err(LedgerError::Unauthorized("Caller cannot onboard customers".to_string()));
+        }
+
+        let id = Uuid::new_v4();
+        let password_hash = crate::domain::auth::hash_password(raw_password)?;
+        
+        let customer = crate::domain::models::Customer {
+            id,
+            email,
+            password_hash,
+            status: "ACTIVE".to_string(),
+            onboarded_by: caller.user_id,
+            created_at: chrono::Utc::now(),
+            updated_at: chrono::Utc::now(),
+        };
+
+        self.repository.create_customer(customer).await?;
+        Ok(id)
+    }
+
+    pub async fn freeze_account(&self, caller: &CallerContext, account_id: Uuid, reason: String, document_url: Option<String>) -> Result<(), LedgerError> {
+        if !caller.role.can_freeze_accounts() {
+            return Err(LedgerError::Unauthorized("Caller does not have permission to freeze accounts".to_string()));
+        }
+
+        let justification = Justification::new(reason, document_url);
+        
+        self.repository.update_account_status(account_id, AccountStatus::Frozen, justification, caller.user_id).await
+    }
+
     pub async fn record_transaction(
         &self,
         idempotency_key: String,
@@ -47,6 +102,11 @@ where
     ) -> Result<Uuid, LedgerError> {
         let source_id = Uuid::from_str(source_account_id_str)?;
         let dest_id = Uuid::from_str(destination_account_id_str)?;
+        
+        if source_id == dest_id {
+            return Err(LedgerError::SelfTransferNotAllowed);
+        }
+
         let amount = Decimal::from_str(amount_str).map_err(|_| LedgerError::InvalidAmount("Invalid amount format".to_string()))?;
         
         if amount <= Decimal::new(0, 0) {
