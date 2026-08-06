@@ -143,7 +143,33 @@ services:
       - redpanda
     restart: unless-stopped
 
+  seaweedfs-master:
+    image: chrislusf/seaweedfs
+    command: "master -ip=seaweedfs-master"
+    networks:
+      - abe-core-net
+    ports:
+      - "9333:9333"
+    volumes:
+      - seaweedfs-master-data:/data
+    restart: unless-stopped
+
+  seaweedfs-volume:
+    image: chrislusf/seaweedfs
+    command: "volume -mserver=seaweedfs-master:9333 -port=8083 -ip=seaweedfs-volume"
+    networks:
+      - abe-core-net
+    ports:
+      - "8083:8083"
+    volumes:
+      - seaweedfs-volume-data:/data
+    depends_on:
+      - seaweedfs-master
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   redis-data:
   redpanda-data:
+  seaweedfs-master-data:
+  seaweedfs-volume-data:
