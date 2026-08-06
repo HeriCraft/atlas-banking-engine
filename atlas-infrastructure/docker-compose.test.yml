@@ -43,5 +43,45 @@ services:
       - --advertise-kafka-addr internal://redpanda-test:9092,external://localhost:19092
     networks:
       - abe-test-net
-    ports:
       - "19092:19092"
+
+  atlas-core-ledger:
+    image: rust:alpine
+    working_dir: /app/atlas-core-ledger
+    volumes:
+      - ../:/app
+      - cargo-cache:/usr/local/cargo/registry
+    networks:
+      - abe-test-net
+    environment:
+      DATABASE_URL: "postgres://test_user:test_password@postgres-test:5432/test_db"
+      KAFKA_BROKERS: "redpanda-test:9092"
+      CERTS_DIR: "/app/atlas-infrastructure/certs"
+    command: >
+      sh -c "apk add --no-cache musl-dev && cargo run --release"
+    depends_on:
+      - postgres-test
+      - redpanda-test
+
+  atlas-gateway-api:
+    image: rust:alpine
+    working_dir: /app/atlas-gateway-api
+    volumes:
+      - ../:/app
+      - cargo-cache:/usr/local/cargo/registry
+    networks:
+      - abe-test-net
+    ports:
+      - "8080:8080"
+    environment:
+      LEDGER_GRPC_URL: "http://atlas-core-ledger:50051"
+      REDIS_URL: "redis://redis-test/"
+      CERTS_DIR: "/app/atlas-infrastructure/certs"
+    command: >
+      sh -c "apk add --no-cache musl-dev && cargo run --release"
+    depends_on:
+      - atlas-core-ledger
+      - redis-test
+
+volumes:
+  cargo-cache:

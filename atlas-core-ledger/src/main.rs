@@ -40,7 +40,22 @@ async fn main() -> anyhow::Result<()> {
 
     println!("gRPC server listening on {}", addr);
 
+    use tonic::transport::{ServerTlsConfig, Identity, Certificate};
+    let certs_dir = std::env::var("CERTS_DIR").unwrap_or_else(|_| "../atlas-infrastructure/certs".to_string());
+    
+    let cert_pem = std::fs::read_to_string(format!("{}/server.crt", certs_dir)).context("Failed to read server.crt")?;
+    let key_pem = std::fs::read_to_string(format!("{}/server.key", certs_dir)).context("Failed to read server.key")?;
+    let ca_pem = std::fs::read_to_string(format!("{}/ca.crt", certs_dir)).context("Failed to read ca.crt")?;
+    
+    let identity = Identity::from_pem(cert_pem, key_pem);
+    let client_ca = Certificate::from_pem(ca_pem);
+    
+    let tls = ServerTlsConfig::new()
+        .identity(identity)
+        .client_ca_root(client_ca);
+
     Server::builder()
+        .tls_config(tls)?
         .add_service(LedgerServer::new(grpc_server))
         .serve(addr)
         .await
