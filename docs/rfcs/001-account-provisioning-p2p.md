@@ -38,7 +38,7 @@ sequenceDiagram
 sequenceDiagram
     participant Client
     participant API as atlas-gateway-api
-    participant Redis as Redis (Idempotency)
+    participant Redis as Redis Cache
     participant Core as atlas-core-ledger
     participant DB as PostgreSQL
     participant RP as Redpanda

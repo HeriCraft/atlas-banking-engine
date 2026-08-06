@@ -15,32 +15,33 @@ The ABE ecosystem is functionally partitioned into three primary repositories:
 
 ```mermaid
 flowchart TD
-    subgraph External Clients
-        Web[atlas-portal-web (Angular 21)]
-        MobileApp[Mobile / Third-Party Apps]
-        B2B[B2B ISO 20022 Integrations]
+    subgraph External_Clients ["External Clients"]
+        Web["atlas-portal-web (Angular 21)"]
+        MobileApp["Mobile / Third-Party Apps"]
+        B2B["B2B ISO 20022 Integrations"]
     end
 
-    subgraph atlas-gateway-api [API Gateway Layer]
-        Auth[Authentication & Rate Limiting]
-        REST[REST Endpoint]
-        gRPC_In[gRPC Endpoint]
+    subgraph API_Gateway ["API Gateway Layer"]
+        Auth["Authentication & Rate Limiting"]
+        REST["REST Endpoint"]
+        gRPC_In["gRPC Endpoint"]
     end
 
-    subgraph atlas-core-ledger [Core Ledger Layer]
-        TxEngine[Transaction Engine]
-        AccountSvc[Account Service]
+    subgraph Core_Ledger ["Core Ledger Layer"]
+        TxEngine["Transaction Engine"]
+        AccountSvc["Account Service"]
     end
 
-    subgraph Persistence Layer
-        PostgreSQL[(PostgreSQL)]
-        Redis[(Redis Cache)]
-        Redpanda[(Redpanda Event Stream)]
+    subgraph Persistence_Layer ["Persistence Layer"]
+        PostgreSQL[("PostgreSQL")]
+        Redis[("Redis Cache")]
+        Redpanda[("Redpanda Event Stream")]
     end
 
     Web -->|HTTPS / REST| Auth
     MobileApp -->|HTTPS / REST| Auth
     B2B -->|mTLS / gRPC| gRPC_In
+
 
     Auth --> REST
     REST -->|mTLS / gRPC| TxEngine

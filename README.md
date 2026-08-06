@@ -10,12 +10,12 @@ The primary goal of ABE is to provide a unified platform that guarantees strict 
 
 ```mermaid
 graph LR
-    Client((Client App)) -->|REST/gRPC| Gateway[atlas-gateway-api]
-    Gateway -->|mTLS gRPC| Ledger[atlas-core-ledger]
-    Gateway -.->|Token Check| Redis[(Redis)]
-    Ledger -->|Tx Commit| DB[(PostgreSQL)]
-    Ledger -->|Event Stream| Redpanda[(Redpanda)]
-    Admin((Portal Web)) -->|HTTPS| Gateway
+    Client(("Client App")) -->|REST/gRPC| Gateway["atlas-gateway-api"]
+    Gateway -->|mTLS gRPC| Ledger["atlas-core-ledger"]
+    Gateway -.->|Token Check| Redis[("Redis")]
+    Ledger -->|Tx Commit| DB[("PostgreSQL")]
+    Ledger -->|Event Stream| Redpanda[("Redpanda")]
+    Admin(("Portal Web")) -->|HTTPS| Gateway
 ```
 
 The ABE ecosystem is split into three primary, domain-specific repositories/services:
@@ -28,6 +28,9 @@ The ABE ecosystem is split into three primary, domain-specific repositories/serv
 
 For a deep dive into the system's design, security protocols (Zero-Trust), data flow, and threat models, please refer to the main architecture document:
 
-👉 **[Global System Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)**
+- 🏗️ **[Global System Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)**
 
-For specific feature designs and technical contracts (such as Account Provisioning and P2P Transfers), refer to the RFCs located in the `docs/rfcs/` directory.
+### RFCs (Request for Comments)
+For specific feature designs, data flow diagrams, and technical contracts, refer to the following RFCs:
+
+- 📄 **[RFC 001: Account Provisioning & P2P Money Transfer (`docs/rfcs/001-account-provisioning-p2p.md`)](docs/rfcs/001-account-provisioning-p2p.md)**
